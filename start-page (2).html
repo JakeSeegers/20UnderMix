@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Theme</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #f5f5f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            z-index: 1000;
+        }
+
+        .floating-shape {
+            position: fixed;
+            pointer-events: none;
+            opacity: 0.5;
+            filter: blur(60px);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            25% { transform: translate(var(--tx1), var(--ty1)) rotate(var(--r1)) scale(var(--s1)); }
+            50% { transform: translate(var(--tx2), var(--ty2)) rotate(var(--r2)) scale(var(--s2)); }
+            75% { transform: translate(var(--tx3), var(--ty3)) rotate(var(--r3)) scale(var(--s3)); }
+        }
+
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+            animation: rise linear infinite;
+        }
+
+        @keyframes rise {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 2rem;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .theme-container {
+            position: relative;
+        }
+
+        .theme {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(2.2rem, 5vw, 3.8rem);
+            font-weight: 400;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+            background: linear-gradient(135deg, #f5f5f4 0%, #e0e0e0 50%, #f5f5f4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0;
+            animation: fadeUp 1s ease-out 0.5s forwards;
+            max-width: 800px;
+            margin: 0 auto;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .theme:hover {
+            transform: scale(1.02);
+        }
+
+        .theme.sticky {
+            background: linear-gradient(135deg, #ffd700 0%, #ffaa00 50%, #ffd700 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .decorative-line {
+            width: 80px;
+            height: 2px;
+            margin: 2rem auto 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 159, 243, 0.5), rgba(78, 205, 196, 0.5), transparent);
+            opacity: 0;
+            animation: fadeUp 1s ease-out 0.9s forwards;
+        }
+
+        .corner-decoration {
+            position: fixed;
+            width: 100px;
+            height: 100px;
+            pointer-events: none;
+            opacity: 0.15;
+        }
+
+        .corner-tl {
+            top: 2rem;
+            left: 2rem;
+            border-left: 1px solid rgba(255, 107, 107, 0.8);
+            border-top: 1px solid rgba(255, 107, 107, 0.8);
+        }
+
+        .corner-tr {
+            top: 2rem;
+            right: 2rem;
+            border-right: 1px solid rgba(78, 205, 196, 0.8);
+            border-top: 1px solid rgba(78, 205, 196, 0.8);
+        }
+
+        .corner-bl {
+            bottom: 2rem;
+            left: 2rem;
+            border-left: 1px solid rgba(199, 125, 255, 0.8);
+            border-bottom: 1px solid rgba(199, 125, 255, 0.8);
+        }
+
+        .corner-br {
+            bottom: 2rem;
+            right: 2rem;
+            border-right: 1px solid rgba(255, 195, 113, 0.8);
+            border-bottom: 1px solid rgba(255, 195, 113, 0.8);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Settings */
+        .settings-btn {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(45deg);
+        }
+
+        .settings-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: rgba(255, 255, 255, 0.6);
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 4.5rem;
+            right: 1.5rem;
+            background: rgba(20, 20, 30, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.25rem;
+            z-index: 100;
+            min-width: 220px;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .settings-panel.open {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .setting-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .kofi-container {
+            justify-content: center;
+            padding-top: 1rem;
+        }
+
+        .kofi-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #72a4f2;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .kofi-button:hover {
+            background: #5a8fe0;
+            transform: scale(1.02);
+        }
+
+        .kofi-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .setting-label {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .setting-description {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 0.25rem;
+        }
+
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            flex-shrink: 0;
+            margin-left: 1rem;
+        }
+
+        .toggle.active {
+            background: rgba(78, 205, 196, 0.6);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle.active::after {
+            transform: translateX(20px);
+        }
+
+        @media (max-width: 768px) {
+            .corner-decoration {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .floating-shape {
+                opacity: 0.4;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+    
+    <div id="shapesContainer"></div>
+    
+    <div class="corner-decoration corner-tl"></div>
+    <div class="corner-decoration corner-tr"></div>
+    <div class="corner-decoration corner-bl"></div>
+    <div class="corner-decoration corner-br"></div>
+
+    <button class="settings-btn" onclick="toggleSettings()">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </svg>
+    </button>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="setting-item">
+            <div>
+                <div class="setting-label">Make It Stick Mode</div>
+                <div class="setting-description">Click theme to lock it in</div>
+            </div>
+            <div class="toggle" id="stickyToggle" onclick="toggleSticky()"></div>
+        </div>
+        <div class="setting-item">
+            <div>
+                <div class="setting-label">SFW Mode</div>
+                <div class="setting-description">Hide spicy entries</div>
+            </div>
+            <div class="toggle" id="sfwToggle" onclick="toggleSFW()"></div>
+        </div>
+        <div class="setting-item kofi-container">
+            <a href="https://ko-fi.com/C0C6HVPI6" target="_blank" class="kofi-button">
+                <img src="https://storage.ko-fi.com/cdn/cup-border.png" alt="Ko-fi" class="kofi-icon">
+                <span>Support me on Ko-fi</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="theme-container">
+            <div class="theme" id="theme" onclick="handleThemeClick()"></div>
+            <div class="decorative-line"></div>
+        </div>
+    </div>
+
+    <script>
+        const allThemes = [
+            "20 Make It Stick: A Heater for the Big Boy",
+            "20 Make It Stick: Throw it harder",
+            "20 Make It Stick: Throw it again",
+            "20 Make It Stick: Toss the sauce",
+            "20 Make It Stick: Squish it on",
+            "20 Make It Stick: Squish one on",
+            "20 Make It Stick: Glue it on, baby",
+            "20 Make It Stick: Set yourself free",
+            "20 Make It Stick: Accept no limits",
+            "20 Make It Stick: Glue the limits",
+            "20 Make It Stick: Spaghetti to the limit",
+            "20 Make It Stick: Except no failure",
+            "20 Make It Stick: Good enough for now",
+            "20 Make It Stick: Stop giving up",
+            "20 Make It Stick: Fast ball",
+            "20 Make It Stick: Fast ball corner",
+            "20 Make It Stick: Fast ball special",
+            "20 Make It Stick: Find your angle",
+            "20 Fiddlesticks: Forgoveness within",
+            "20 Fiddlesticks: Pobody's Nerfect",
+            "20 Fiddlesticks: It's all spilled milk",
+            "20 Fiddlesticks: Ah shucks",
+            "20 Fiddlesticks: Done fucked up",
+            "20 Fiddlesticks: You fucked up",
+            "20 Fiddlesticks: Apologize",
+            "20 Fiddlesticks: Happy accidents",
+            "20 Fiddlesticks: Fate had other plans",
+            "20 Fiddlesticks: Unexpected befriending failure",
+            "20 Fiddlesticks: Embracing imperfection",
+            "20 Fiddlesticks: Failing forward",
+            "20 Fiddlesticks: Fail for fun",
+            "20 Fiddlesticks: Epic fail",
+            "20 Fiddlesticks: Screw Ups Welcome",
+            "20 Under Bricks: Cobblestone Ahoy",
+            "20 Under Bricks: Dig up the paths",
+            "20 Under Bricks: Paths to the past",
+            "20 Under Bricks: Bury your friends",
+            "20 Under Bricks: Dead drop",
+            "20 Under Bricks: Stones above bones",
+            "20 Laying Bricks: Strong foundations",
+            "20 Laying Bricks: Build back better",
+            "20 Chucking Bricks: Smash it",
+            "20 Hit the Bricks: Get lost",
+            "20 Hit the Bricks: Cobras only",
+            "20 Hit the Bricks: Jug Town",
+            "20 Hit the Bricks: We've Had It",
+            "20 Cocaine Bricks: Uncut funny",
+            "20 Cocaine Bricks: Uncut Johns",
+            "20 Huff and Vicks: Clear it up",
+            "20 Huff and Vicks: Dry it out",
+            "20 Huff and Vicks: Open it up",
+            "20 Huff and Vicks: Try it out",
+            "20 Huffy Tricks: BMX Adventures",
+            "20 Huffy Tricks: Gleam the Cube",
+            "20 Huffy Tricks: Check This Shit",
+            "20 Watch Netflix: Stranger Things out now",
+            "20 Love Netflix: Stranger Danger",
+            "20 Love Netflix: Great TV on demand",
+            "20 Robin Thicke: Blurred Lines",
+            "20 Robin Thicke: Second chances",
+            "20 Robin Thicke: Third lines",
+            "20 Alan Thicke: Growing Pains",
+            "20 Pickle Ricks: Who's gonna sue?",
+            "20 Pickle Ricks: Come and claim them",
+            "20 Pickle Ricks: A celebration of multi-disciplinary growth",
+            "20 Ricks: Who are they? Where did they come from?",
+            "20 Check for Ticks: No time for Lyme",
+            "20 New Tick: Jon Hamm",
+            "20 New Tick: Chris Tucci",
+            "20 New Chris Tucci: Stan's Boy",
+            "20 Under Mix: Some love it lumpy",
+            "20 Under Mix: Love it lumpy",
+            "20 Under Mix: Lumpy loving",
+            "20 Tips and Tricks: Hack your life",
+            "20 Tips and Tricks: Complete your quest",
+            "20 Tips and Tricks: Fulfill your quest",
+            "20 Bag of Tricks: Master your magic",
+            "20 Bag of Tricks: Master your donuts",
+            "20 Wizard Sticks: The power of the staff",
+            "20 Wizard Sticks: Learn the game or die",
+            "20 Got Your Six: Become the wind",
+            "20 Got Your Six: Get their back",
+            "20 Funky Licks: Make it talk",
+            "20 Funky Licks: Take it for a walk",
+            "20 Funky Styx: Out to the boneyard",
+            "20 Pick Up Styx: The Staff Is Yours",
+            "20 River Styx: The souls must flow",
+            "20 Hockey Sticks: Don't cuss",
+            "20 Dixie Chicks: Goodbye Earl",
+            "20 Dixie Chicks: Cowboy Take Me Away",
+            "20 Just the Checks: Christi",
+            "20 Just the Checks: Chrisi",
+            "20 Stunts and Flicks: Hooray for Hollywood",
+            "20 Stunts and Flicks: Welcome to Ass City",
+            "20 Funny Flicks: The Hangover Trilogy",
+            "20 Autumn Hicks: Kissing cousins",
+            "20 Get Your Kicks: Celebrating America's beauty",
+            "20 Candlesticks: An elegant reunion",
+            "20 Oil Slicks: Clean getaway",
+            "20 No New Tricks: Old dogs",
+            "20 No New Tricks: Old dogs go to heaven",
+            "21 New Trick: Old Dogs",
+            "20 Treats and Tricks: Halloween all year",
+            "20 Skip The Tricks: Just Live Your Life",
+            "20 No More Tricks: Just Live Your Life",
+            "20 Crunchy Mix: GraNOla? GraYESa!",
+            "20 Crunchy Mix: Granola Tui",
+            "20 Crunchy Mix: Granola Christuchi",
+            "20 Crunchy Tricks: Bring back balls",
+            "20 To the Quicks: Cut the baloney",
+            "20 New York Knicks: Race to the pennant",
+            "20 Butts Inflicted: Time to return to the theaters",
+            "20 Small Smooths: Smooth up a bird",
+            "20 Stevie Nicks: A moonlight blessing",
+            "20 Jump the Cricks: A boy's wilderness adventure",
+            "20 Tummy Buddy Mix: Bring your pals together",
+            "20 Snicklefritz: Bottom of the barrel",
+            "20 Nix the Icks: Just because they do something you think is weird, maybe he's a great guy",
+            "20 Honey Sticks: Back in beesiness",
+            "20 See What Sticks: Ball with the ball",
+            "20 See What Sticks: Spaghetti at the wall",
+            "20 See What Sticks: Throw It All At The Wall",
+            "20 Pick And Mix: Grab Bag Year",
+            "20 Punching Dicks: Welcome To Fist City",
+            "20 Big Old Tits: Jug City Showdown",
+            "20 The Phoenix: From The Ashes",
+            "20 Flick Your Bics: Burn It All Down",
+            "20 Pick Up Sticks",
+            "20 Just the Chicks",
+            "20 Classic Styx",
+            "20 Perfect Styx",
+            "20 Jiminy Glicks",
+            "20 Cool Slice Hicks",
+            "20 Under Chicks",
+            "20 Indie Flicks",
+            "20 Butts In Flicks",
+            "20 Ground Floor Flicks",
+            "20 On the Frets",
+            "20 On the Ritz",
+            "20 On the Fritz",
+            "20 Got The Icks",
+            "20 Dingleberry",
+            "20 20 Sex",
+            "2026: Let's Go Enjoy Christmas",
+            "2020-6-7: Let's Keep It Going"
+        ];
+
+        // NSFW themes (indices)
+        const nsfwIndices = [
+            22, 23, // fucked up
+            46, 47, // Cocaine Bricks
+            54, // Check This Shit
+            93, // Welcome to Ass City
+            95, // Kissing cousins
+            111, // Butts Inflicted
+            122, // Punching Dicks
+            123, // Big Old Tits
+            133, // Butts In Flicks
+            139, // 20 20 Sex
+        ];
+
+        let stickyMode = false;
+        let sfwMode = false;
+        let lockedTheme = null;
+
+        // localStorage helper functions (replacing cookies)
+        function getStoredValue(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                console.warn('localStorage not available:', e);
+                return null;
+            }
+        }
+
+        function setStoredValue(key, value) {
+            try {
+                if (value === null || value === '') {
+                    localStorage.removeItem(key);
+                } else {
+                    localStorage.setItem(key, value);
+                }
+            } catch (e) {
+                console.warn('localStorage not available:', e);
+            }
+        }
+
+        function loadSettings() {
+            stickyMode = getStoredValue('stickyMode') === 'true';
+            sfwMode = getStoredValue('sfwMode') === 'true';
+            lockedTheme = getStoredValue('lockedTheme');
+
+            document.getElementById('stickyToggle').classList.toggle('active', stickyMode);
+            document.getElementById('sfwToggle').classList.toggle('active', sfwMode);
+        }
+
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('open');
+        }
+
+        function toggleSticky() {
+            stickyMode = !stickyMode;
+            setStoredValue('stickyMode', stickyMode.toString());
+            document.getElementById('stickyToggle').classList.toggle('active', stickyMode);
+            
+            if (!stickyMode) {
+                lockedTheme = null;
+                setStoredValue('lockedTheme', '');
+                document.getElementById('theme').classList.remove('sticky');
+                document.getElementById('stickyIndicator').classList.remove('visible');
+                displayRandomTheme();
+            }
+        }
+
+        function toggleSFW() {
+            sfwMode = !sfwMode;
+            setStoredValue('sfwMode', sfwMode.toString());
+            document.getElementById('sfwToggle').classList.toggle('active', sfwMode);
+            
+            // If current theme is NSFW and we just enabled SFW mode, pick a new one
+            if (sfwMode && !lockedTheme) {
+                displayRandomTheme();
+            }
+        }
+
+        function getFilteredThemes() {
+            if (!sfwMode) return allThemes;
+            return allThemes.filter((_, index) => !nsfwIndices.includes(index));
+        }
+
+        function handleThemeClick() {
+            if (!stickyMode) return;
+
+            const themeEl = document.getElementById('theme');
+
+            if (lockedTheme) {
+                // Unlock
+                lockedTheme = null;
+                setStoredValue('lockedTheme', '');
+                themeEl.classList.remove('sticky');
+                displayRandomTheme();
+            } else {
+                // Lock current theme
+                lockedTheme = themeEl.textContent;
+                setStoredValue('lockedTheme', lockedTheme);
+                themeEl.classList.add('sticky');
+            }
+        }
+
+        function createRandomShapes() {
+            const container = document.getElementById('shapesContainer');
+            const shapeCount = 6 + Math.floor(Math.random() * 5); // 6-10 shapes
+            
+            const colors = [
+                'rgba(255, 107, 107, 0.4)',
+                'rgba(78, 205, 196, 0.35)',
+                'rgba(199, 125, 255, 0.4)',
+                'rgba(255, 195, 113, 0.35)',
+                'rgba(108, 178, 255, 0.35)',
+                'rgba(255, 159, 243, 0.35)',
+                'rgba(162, 255, 134, 0.3)',
+                'rgba(255, 220, 130, 0.4)',
+                'rgba(255, 182, 193, 0.35)',
+                'rgba(64, 224, 208, 0.3)',
+            ];
+
+            const shapes = ['circle', 'ellipse', 'polygon(50% 0%, 0% 100%, 100% 100%)', 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)', 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)', 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)'];
+
+            for (let i = 0; i < shapeCount; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'floating-shape';
+                
+                const size = 120 + Math.random() * 200;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const shapeType = shapes[Math.floor(Math.random() * shapes.length)];
+                const isEllipse = shapeType === 'ellipse';
+                
+                shape.style.width = size + 'px';
+                shape.style.height = isEllipse ? (size * (0.5 + Math.random() * 0.5)) + 'px' : size + 'px';
+                shape.style.background = `radial-gradient(${shapeType === 'circle' || shapeType === 'ellipse' ? 'ellipse' : 'circle'}, ${color} 0%, transparent 70%)`;
+                shape.style.clipPath = shapeType === 'circle' || shapeType === 'ellipse' ? 'none' : shapeType;
+                shape.style.borderRadius = shapeType === 'circle' ? '50%' : shapeType === 'ellipse' ? '50%' : '0';
+                
+                // Random position
+                shape.style.top = (Math.random() * 80) + '%';
+                shape.style.left = (Math.random() * 80) + '%';
+                
+                // Random animation parameters
+                const duration = 20 + Math.random() * 20;
+                const delay = Math.random() * -20;
+                const direction = Math.random() > 0.5 ? 'normal' : 'reverse';
+                
+                // Random movement values
+                const tx1 = (Math.random() - 0.5) * 100;
+                const ty1 = (Math.random() - 0.5) * 100;
+                const tx2 = (Math.random() - 0.5) * 100;
+                const ty2 = (Math.random() - 0.5) * 100;
+                const tx3 = (Math.random() - 0.5) * 100;
+                const ty3 = (Math.random() - 0.5) * 100;
+                const r1 = Math.random() * 90;
+                const r2 = Math.random() * 180;
+                const r3 = Math.random() * 90;
+                const s1 = 0.8 + Math.random() * 0.4;
+                const s2 = 0.8 + Math.random() * 0.4;
+                const s3 = 0.8 + Math.random() * 0.4;
+                
+                shape.style.setProperty('--tx1', tx1 + 'px');
+                shape.style.setProperty('--ty1', ty1 + 'px');
+                shape.style.setProperty('--tx2', tx2 + 'px');
+                shape.style.setProperty('--ty2', ty2 + 'px');
+                shape.style.setProperty('--tx3', tx3 + 'px');
+                shape.style.setProperty('--ty3', ty3 + 'px');
+                shape.style.setProperty('--r1', r1 + 'deg');
+                shape.style.setProperty('--r2', r2 + 'deg');
+                shape.style.setProperty('--r3', r3 + 'deg');
+                shape.style.setProperty('--s1', s1);
+                shape.style.setProperty('--s2', s2);
+                shape.style.setProperty('--s3', s3);
+                
+                shape.style.animation = `float ${duration}s ease-in-out ${delay}s infinite ${direction}`;
+                shape.style.filter = `blur(${50 + Math.random() * 40}px)`;
+                shape.style.opacity = 0.3 + Math.random() * 0.4;
+                
+                container.appendChild(shape);
+            }
+        }
+
+        function createBubbles() {
+            const bubbleCount = 15;
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                const size = Math.random() * 60 + 20;
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.left = Math.random() * 100 + '%';
+                bubble.style.animationDuration = (Math.random() * 20 + 15) + 's';
+                bubble.style.animationDelay = (Math.random() * 10) + 's';
+                document.body.appendChild(bubble);
+            }
+        }
+
+        function displayRandomTheme() {
+            const themeEl = document.getElementById('theme');
+
+            // Check if we have a locked theme
+            if (stickyMode && lockedTheme) {
+                themeEl.textContent = lockedTheme;
+                themeEl.classList.add('sticky');
+                return;
+            }
+
+            const themes = getFilteredThemes();
+            const randomIndex = Math.floor(Math.random() * themes.length);
+            themeEl.textContent = themes[randomIndex];
+            themeEl.classList.remove('sticky');
+        }
+
+        // Close settings when clicking outside
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('settingsPanel');
+            const btn = document.querySelector('.settings-btn');
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                panel.classList.remove('open');
+            }
+        });
+
+        loadSettings();
+        createRandomShapes();
+        createBubbles();
+        displayRandomTheme();
+    </script>
+</body>
+</html>
